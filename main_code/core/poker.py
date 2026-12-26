@@ -552,6 +552,7 @@ class Table:
         self.correct_total_chips = 0
         self.r = 0
         self.pot = [[0, False, {}]]
+        self.fold_order = []
         self.ids = []
         self.current_player = -1
 
@@ -583,6 +584,7 @@ class Table:
             self.full_single_move((1, 0))
         else:
             player.fold = True
+            self.fold_order.append(player)
             self.players_remaining -= 1
             self.active_in_hand -= 1
             self.set_skip_r()
@@ -638,6 +640,7 @@ class Table:
             return
 
         if self.current_player.fold == True:
+            self.fold_order.append(self.current_player)
             self.players_remaining -= 1
 
         if self.current_player.fold or self.current_player.all_in:
@@ -842,6 +845,7 @@ class Table:
         self.sb_i %= self.no_players
         # to_call, 1 or more players all in, each player invested in pot
         self.pot = [[0, False, defaultdict(int)]]
+        self.fold_order = []
 
         # indexing from 0-3
         self.r = 0
@@ -870,6 +874,13 @@ class Table:
         """Distributes a single (potentially side) pot to valid players"""
         c_players = [p for p, v in pot[2].items() if not p.fold and v == pot[0]]
         t_chips = sum(pot[2].values())
+
+        if not c_players and t_chips:
+            # Everyone who paid into this side pot has folded, e.g. the small blind
+            # folds 10 against a big blind that is all in for 8. The last of them to
+            # fold was the only player left who could win it, so it goes back to them
+            c_players = [p for p in self.fold_order if pot[2].get(p) == pot[0]][-1:]
+
         if len(c_players) > 1:
             wInfo = get_winner([p.hole_cards for p in c_players], self.community)
         else:

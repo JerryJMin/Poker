@@ -96,7 +96,10 @@ def get_ps_strength(m_strength: float, minimum=True) -> float:
         else:
             return t_strength
 
-    return flatt_strengths[m - 1] if minimum else flatt_strengths[m]
+    # l is now the index of the first strength weaker than m_strength
+    if minimum:
+        return flatt_strengths[max(l - 1, 0)]
+    return flatt_strengths[min(l, len(flatt_strengths) - 1)]
 
 
 def main():
